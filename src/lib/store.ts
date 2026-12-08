@@ -117,7 +117,14 @@ export function loadProgress(): Progress {
 }
 export function useProgress() {
   const [progress, setProgress] = useState<Progress>(loadProgress)
-  useEffect(() => { localStorage.setItem(LS_KEY, JSON.stringify(progress)) }, [progress])
+  useEffect(() => {
+    try {
+      localStorage.setItem(LS_KEY, JSON.stringify(progress))
+      // Announce the write so the sync engine can show "pending" at once
+      // instead of claiming "synced" until its next 15 s tick.
+      window.dispatchEvent(new Event('typeline:local-changed'))
+    } catch { /* storage full/blocked */ }
+  }, [progress])
   // A background cloud refresh (syncEngine) may merge newer state from
   // another device into the store; reload so this page shows it without a
   // manual refresh. The engine only merges when no local changes are

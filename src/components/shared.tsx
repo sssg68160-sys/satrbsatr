@@ -27,7 +27,7 @@ const NAV = [
 ]
 
 const SYNC_LABEL: Record<SyncStatus, string> = {
-  idle: '', syncing: 'جارٍ المزامنة…', synced: 'متزامن', offline: 'غير متصل', failed: 'فشلت المزامنة — إعادة تلقائية',
+  idle: '', pending: 'بانتظار المزامنة', syncing: 'جارٍ المزامنة…', synced: 'متزامن', offline: 'غير متصل', failed: 'فشلت المزامنة — إعادة تلقائية',
 }
 /** Small honest sync-state indicator for signed-in users (header). */
 function SyncPill() {
@@ -35,7 +35,7 @@ function SyncPill() {
   const [status, setStatus] = useState<SyncStatus>(getSyncStatus())
   useEffect(() => subscribeSyncStatus(setStatus), [])
   if (!user || status === 'idle') return null
-  const dot = status === 'synced' ? 'bg-teal-600' : status === 'syncing' ? 'bg-zinc-400 animate-pulse' : status === 'offline' ? 'bg-amber-500' : 'bg-red-500'
+  const dot = status === 'synced' ? 'bg-teal-600' : status === 'syncing' ? 'bg-zinc-400 animate-pulse' : status === 'offline' ? 'bg-amber-500' : status === 'pending' ? 'bg-amber-400' : 'bg-red-500'
   return (
     <span className="hidden items-center gap-1.5 text-xs font-medium text-zinc-500 sm:inline-flex" role="status" aria-label={`حالة المزامنة: ${SYNC_LABEL[status]}`}>
       <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />

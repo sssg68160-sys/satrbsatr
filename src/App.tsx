@@ -1,20 +1,26 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import type { ReactNode } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { AuthProvider, useAuth } from './lib/auth'
 import { Layout } from './components/shared'
 import Landing from './pages/Landing'
-import Dashboard from './pages/Dashboard'
-import Stories from './pages/Stories'
-import Typing from './pages/Typing'
-import Vocabulary from './pages/Vocabulary'
-import Review from './pages/Review'
-import Pronunciation from './pages/Pronunciation'
-import Quiz from './pages/Quiz'
-import ProgressPage from './pages/ProgressPage'
-import Profile from './pages/Profile'
-import UpdatePassword from './pages/UpdatePassword'
-import Privacy from './pages/Privacy'
-import { Login, Register, Reset } from './pages/Auth'
+
+// Route-level code splitting: the landing page ships in the main bundle for
+// first paint; every other page loads on demand, which keeps the initial
+// JavaScript small (the single-bundle build previously exceeded 500 kB).
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const Stories = lazy(() => import('./pages/Stories'))
+const Typing = lazy(() => import('./pages/Typing'))
+const Vocabulary = lazy(() => import('./pages/Vocabulary'))
+const Review = lazy(() => import('./pages/Review'))
+const Pronunciation = lazy(() => import('./pages/Pronunciation'))
+const Quiz = lazy(() => import('./pages/Quiz'))
+const ProgressPage = lazy(() => import('./pages/ProgressPage'))
+const Profile = lazy(() => import('./pages/Profile'))
+const UpdatePassword = lazy(() => import('./pages/UpdatePassword'))
+const Privacy = lazy(() => import('./pages/Privacy'))
+const Login = lazy(() => import('./pages/Auth').then(m => ({ default: m.Login })))
+const Register = lazy(() => import('./pages/Auth').then(m => ({ default: m.Register })))
+const Reset = lazy(() => import('./pages/Auth').then(m => ({ default: m.Reset })))
 
 function Protected({ children }: { children: ReactNode }) {
   const { user, loading, configured } = useAuth()
@@ -30,26 +36,28 @@ export default function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Landing />} />
-            <Route path="dashboard" element={<Protected><Dashboard /></Protected>} />
-            <Route path="stories" element={<Stories />} />
-            <Route path="practice/:id" element={<Typing />} />
-            <Route path="vocabulary" element={<Vocabulary />} />
-            <Route path="review" element={<Review />} />
-            <Route path="pronunciation" element={<Pronunciation />} />
-            <Route path="quiz/:id" element={<Quiz />} />
-            <Route path="progress" element={<Protected><ProgressPage /></Protected>} />
-            <Route path="profile" element={<Protected><Profile /></Protected>} />
-            <Route path="login" element={<Login />} />
-            <Route path="register" element={<Register />} />
-            <Route path="reset" element={<Reset />} />
-            <Route path="update-password" element={<UpdatePassword />} />
-            <Route path="privacy" element={<Privacy />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
+        <Suspense fallback={<p className="py-24 text-center text-zinc-400">جارٍ التحميل…</p>}>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Landing />} />
+              <Route path="dashboard" element={<Protected><Dashboard /></Protected>} />
+              <Route path="stories" element={<Stories />} />
+              <Route path="practice/:id" element={<Typing />} />
+              <Route path="vocabulary" element={<Vocabulary />} />
+              <Route path="review" element={<Review />} />
+              <Route path="pronunciation" element={<Pronunciation />} />
+              <Route path="quiz/:id" element={<Quiz />} />
+              <Route path="progress" element={<Protected><ProgressPage /></Protected>} />
+              <Route path="profile" element={<Protected><Profile /></Protected>} />
+              <Route path="login" element={<Login />} />
+              <Route path="register" element={<Register />} />
+              <Route path="reset" element={<Reset />} />
+              <Route path="update-password" element={<UpdatePassword />} />
+              <Route path="privacy" element={<Privacy />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Route>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   )

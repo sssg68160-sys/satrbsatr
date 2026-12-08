@@ -37,6 +37,29 @@ describe('buildQuiz', () => {
       expect(new Set(qs.map(q => q.type)).size).toBeGreaterThanOrEqual(5)
     }
   })
+
+  it('exercises all seven question types across the corpus', () => {
+    const all = new Set<string>()
+    for (const s of STORIES) for (const q of buildQuiz(s)) all.add(q.type)
+    expect(all).toEqual(new Set([
+      'cloze-type', 'cloze-choice', 'vocab-recall', 'translate-choice',
+      'reading-choice', 'word-order', 'listening',
+    ]))
+  })
+
+  it('gives every question a unique id and an explanation source', () => {
+    for (const s of STORIES) {
+      const qs = buildQuiz(s)
+      expect(new Set(qs.map(q => q.id)).size).toBe(qs.length)
+      for (const q of qs) {
+        // Quiz feedback shows the line's noticing note and, where relevant,
+        // the word entry — both must exist for the explanation to render.
+        expect(q.line.note.trim()).not.toBe('')
+        expect(q.lineIndex).toBeGreaterThanOrEqual(0)
+        expect(q.lineIndex).toBeLessThan(s.lines.length)
+      }
+    }
+  })
 })
 
 describe('multiple-choice questions', () => {

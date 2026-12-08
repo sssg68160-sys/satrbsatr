@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react'
 import { SectionHead } from '../components/editorial'
 
 const SYNC_TEXT: Record<SyncStatus, string> = {
-  idle: 'بانتظار أول مزامنة', syncing: 'جارٍ المزامنة الآن…', synced: 'متزامن — كل تقدمك محفوظ في حسابك',
+  idle: 'بانتظار أول مزامنة', pending: 'توجد تغييرات بانتظار المزامنة', syncing: 'جارٍ المزامنة الآن…', synced: 'متزامن — كل تقدمك محفوظ في حسابك',
   offline: 'غير متصل — تقدمك محفوظ على الجهاز وسيُزامَن عند عودة الاتصال', failed: 'فشلت آخر مزامنة — ستتم إعادة المحاولة تلقائيًا',
 }
 

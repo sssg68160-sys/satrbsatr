@@ -25,7 +25,7 @@ import { LS_KEY } from './store'
  * Status is observable so the UI can show syncing / synced / offline /
  * failed honestly instead of failing silently.
  */
-export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'failed'
+export type SyncStatus = 'idle' | 'pending' | 'syncing' | 'synced' | 'offline' | 'failed'
 
 let status: SyncStatus = 'idle'
 let lastSyncedHash: string | null = null
@@ -128,22 +128,32 @@ export function startAutoSync(userId: string): () => void {
   retryCount = 0
   if (typeof navigator !== 'undefined' && !navigator.onLine) setStatus('offline')
   const tick = () => {
-    if (storeHash() !== lastSyncedHash) void attemptPush(userId)
+    if (storeHash() === lastSyncedHash) return
+    if (typeof navigator !== 'undefined' && !navigator.onLine) { setStatus('offline'); return }
+    if (inFlight) { setStatus('pending'); return }
+    void attemptPush(userId)
   }
   const interval = setInterval(tick, 15_000)
   const onOnline = () => { retryCount = 0; tick(); void attemptRefresh(userId) }
   const onOffline = () => setStatus('offline')
   const onFocus = () => { void attemptRefresh(userId) }
   const onVisibility = () => { if (document.visibilityState === 'visible') void attemptRefresh(userId) }
+  // The store announces every local write; surface "pending" immediately so
+  // the indicator never claims "synced" while changes are still waiting.
+  const onLocalChanged = () => {
+    if (storeHash() !== lastSyncedHash && (status === 'idle' || status === 'synced')) setStatus('pending')
+  }
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
   window.addEventListener('focus', onFocus)
+  window.addEventListener('typeline:local-changed', onLocalChanged)
   document.addEventListener('visibilitychange', onVisibility)
   return () => {
     clearInterval(interval)
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', onOffline)
     window.removeEventListener('focus', onFocus)
+    window.removeEventListener('typeline:local-changed', onLocalChanged)
     document.removeEventListener('visibilitychange', onVisibility)
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
   }
