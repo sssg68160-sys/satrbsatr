@@ -1,22 +1,36 @@
-import { pushCloudState } from './sync'
+import { migrateGuestProgress, pushCloudState } from './sync'
 import { LS_KEY } from './store'
 
 /**
  * Automatic background synchronization for signed-in users.
  *
- * The login flow (auth.tsx) already performs the full pull-merge-push. This
- * engine covers the rest of the session: it watches the local progress store
- * and, when it changes, pushes the new state up (push-only — pulling mid-
- * session could fight a page that holds its own in-memory copy). It tracks
- * connectivity, retries failures with backoff, and exposes an observable
- * status so the UI can show syncing / synced / offline / failed honestly
- * instead of failing silently.
+ * The login flow (auth.tsx) performs the full pull-merge-push. This engine
+ * covers the rest of the session in two directions:
+ *
+ * - PUSH: it watches the local progress store and, when it changes, pushes
+ *   the new state up every 15 s (with offline awareness and backoff retry).
+ * - REFRESH (pull-merge): when the app regains focus, becomes visible, or
+ *   reconnects — throttled to at most once a minute — it runs the same
+ *   pull-merge-push as login, so changes made on another device arrive
+ *   WITHOUT logging out. The refresh only runs when the local store has no
+ *   unsynced changes (its hash equals the last synced hash): with nothing
+ *   local at stake, the merge — which is monotonic per data type (max /
+ *   union / later-day) — cannot lose local work, and mounted pages are
+ *   told to reload their progress via the 'typeline:cloud-merged' event.
+ *   When local changes ARE pending, pushing them takes priority and the
+ *   refresh waits for a later trigger.
+ *
+ * This is periodic/opportunistic sync, NOT real-time sync: two devices
+ * editing at the same moment reconcile at the next refresh or login.
+ * Status is observable so the UI can show syncing / synced / offline /
+ * failed honestly instead of failing silently.
  */
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'failed'
 
 let status: SyncStatus = 'idle'
 let lastSyncedHash: string | null = null
 let inFlight = false
+let lastRefreshAt = 0
 let retryCount = 0
 let retryTimer: ReturnType<typeof setTimeout> | null = null
 const listeners = new Set<(s: SyncStatus) => void>()
@@ -65,6 +79,38 @@ async function attemptPush(userId: string): Promise<void> {
   }
 }
 
+const REFRESH_MIN_INTERVAL = 60_000
+
+/**
+ * Pull-merge refresh (see the header comment for the safety rule). Runs the
+ * full two-way sync used at login; on success, mounted pages reload their
+ * progress from the merged store. Never throws.
+ */
+async function attemptRefresh(userId: string): Promise<void> {
+  if (inFlight) return
+  if (typeof navigator !== 'undefined' && !navigator.onLine) { setStatus('offline'); return }
+  if (Date.now() - lastRefreshAt < REFRESH_MIN_INTERVAL) return
+  if (storeHash() !== lastSyncedHash) return // unsynced local changes: push first, refresh later
+  inFlight = true
+  lastRefreshAt = Date.now()
+  setStatus('syncing')
+  try {
+    const r = await migrateGuestProgress(userId)
+    if (r.ok) {
+      lastSyncedHash = storeHash()
+      retryCount = 0
+      setStatus('synced')
+      try { window.dispatchEvent(new Event('typeline:cloud-merged')) } catch { /* non-browser env */ }
+    } else {
+      setStatus('failed')
+    }
+  } catch {
+    setStatus('failed')
+  } finally {
+    inFlight = false
+  }
+}
+
 function scheduleRetry(userId: string) {
   if (retryTimer || retryCount >= RETRY_DELAYS.length) return
   const delay = RETRY_DELAYS[retryCount]
@@ -85,14 +131,20 @@ export function startAutoSync(userId: string): () => void {
     if (storeHash() !== lastSyncedHash) void attemptPush(userId)
   }
   const interval = setInterval(tick, 15_000)
-  const onOnline = () => { retryCount = 0; tick() }
+  const onOnline = () => { retryCount = 0; tick(); void attemptRefresh(userId) }
   const onOffline = () => setStatus('offline')
+  const onFocus = () => { void attemptRefresh(userId) }
+  const onVisibility = () => { if (document.visibilityState === 'visible') void attemptRefresh(userId) }
   window.addEventListener('online', onOnline)
   window.addEventListener('offline', onOffline)
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('visibilitychange', onVisibility)
   return () => {
     clearInterval(interval)
     window.removeEventListener('online', onOnline)
     window.removeEventListener('offline', onOffline)
+    window.removeEventListener('focus', onFocus)
+    document.removeEventListener('visibilitychange', onVisibility)
     if (retryTimer) { clearTimeout(retryTimer); retryTimer = null }
   }
 }

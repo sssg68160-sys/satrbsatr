@@ -118,6 +118,15 @@ export function loadProgress(): Progress {
 export function useProgress() {
   const [progress, setProgress] = useState<Progress>(loadProgress)
   useEffect(() => { localStorage.setItem(LS_KEY, JSON.stringify(progress)) }, [progress])
+  // A background cloud refresh (syncEngine) may merge newer state from
+  // another device into the store; reload so this page shows it without a
+  // manual refresh. The engine only merges when no local changes are
+  // unsynced, so reloading cannot discard local work.
+  useEffect(() => {
+    const onMerged = () => setProgress(loadProgress())
+    window.addEventListener('typeline:cloud-merged', onMerged)
+    return () => { window.removeEventListener('typeline:cloud-merged', onMerged) }
+  }, [])
   const update = (fn: (p: Progress) => Progress) => setProgress(p => fn({ ...p }))
   /**
    * Record one attempted line (see applyLineResult for the exact rules).

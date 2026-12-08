@@ -136,6 +136,39 @@ describe('sync merge rules (per data type)', () => {
     expect(merged.linesTyped).toBe(7)
     expect(merged.level).toBe('A2')
   })
+  it('daily history merges as a union of days with per-day max — never summed, never fabricated', () => {
+    saveLocal({
+      ...defaultProgress(),
+      history: [
+        { day: '2026-12-07', xp: 40, lines: 4 },
+        { day: '2026-12-08', xp: 25, lines: 3 },
+      ],
+    })
+    const merged = mergeIntoLocal(emptyCloud({
+      history: [
+        { day: '2026-12-06', xp: 30, lines: 3 },   // cloud-only day: adopted as recorded
+        { day: '2026-12-07', xp: 55, lines: 2 },   // shared day: max xp (55), max lines (4) — NOT 95/6
+        { day: '2026-12-08', xp: 10 },             // legacy cloud entry without lines: local lines kept
+      ],
+    }))
+    expect(merged.history).toEqual([
+      { day: '2026-12-06', xp: 30, lines: 3 },
+      { day: '2026-12-07', xp: 55, lines: 4 },
+      { day: '2026-12-08', xp: 25, lines: 3 },
+    ])
+  })
+  it('history stays exactly local when the cloud predates migration 005', () => {
+    const hist = [{ day: '2026-12-08', xp: 25, lines: 3 }]
+    saveLocal({ ...defaultProgress(), history: hist })
+    const merged = mergeIntoLocal(emptyCloud({}))
+    expect(merged.history).toEqual(hist)
+  })
+  it('quiz award days keep the later day per story (005 quiz_state)', () => {
+    saveLocal({ ...defaultProgress(), quizAwarded: { s1: '2026-12-01' } })
+    const merged = mergeIntoLocal(emptyCloud({ quizAwarded: { s1: '2026-12-06', s2: '2026-11-02' } }))
+    expect(merged.quizAwarded['s1']).toBe('2026-12-06')
+    expect(merged.quizAwarded['s2']).toBe('2026-11-02')
+  })
 })
 
 describe('achievements are derived from verifiable records', () => {

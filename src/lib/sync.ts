@@ -1,5 +1,5 @@
 import { supabase } from './supabase'
-import { loadProgress, localDay, LS_KEY, type PendingReview, type Progress, type QuizStat, type SavedWord } from './store'
+import { loadProgress, localDay, LS_KEY, type DayHistory, type PendingReview, type Progress, type QuizStat, type SavedWord } from './store'
 import { earnedCodes } from './achievements'
 
 export interface SyncResult { ok: boolean; message: string }
@@ -32,6 +32,10 @@ export interface CloudState {
   completedLines?: Record<string, number[]>
   quizStats?: Record<string, QuizStat>
   pronAwarded?: Record<string, string>
+  /** Per-day activity history (migration 005). Absent until 005 is applied. */
+  history?: DayHistory[]
+  /** Quiz XP award days per story (migration 005). Absent until 005 is applied. */
+  quizAwarded?: Record<string, string>
   /** Sum of the user's xp_events amounts, or null when the table is absent (004 not applied). */
   xpEventsSum: number | null
 }
@@ -53,6 +57,7 @@ export async function pullCloudState(userId: string): Promise<CloudState | null>
     // sync must never break because of optional columns. Widest set first.
     const BASE = 'xp, streak, lines_typed, correct_chars, total_chars, updated_at'
     const SELECTS = [
+      `${BASE}, completed, resume, completed_lines, quiz_stats, pron_state, history, quiz_state`,
       `${BASE}, completed, resume, completed_lines, quiz_stats, pron_state`,
       `${BASE}, completed, resume`,
       BASE,
@@ -82,7 +87,8 @@ export async function pullCloudState(userId: string): Promise<CloudState | null>
       xp: number; streak: number; lines_typed: number; correct_chars: number; total_chars: number;
       updated_at: string; completed?: Record<string, boolean> | null; resume?: Record<string, number> | null;
       completed_lines?: Record<string, number[]> | null; quiz_stats?: Record<string, QuizStat> | null;
-      pron_state?: Record<string, string> | null
+      pron_state?: Record<string, string> | null; history?: DayHistory[] | null;
+      quiz_state?: Record<string, string> | null
     }
     return {
       progress: progRow ? {
@@ -95,6 +101,8 @@ export async function pullCloudState(userId: string): Promise<CloudState | null>
       completedLines: progRow?.completed_lines ?? undefined,
       quizStats: progRow?.quiz_stats ?? undefined,
       pronAwarded: progRow?.pron_state ?? undefined,
+      history: progRow?.history ?? undefined,
+      quizAwarded: progRow?.quiz_state ?? undefined,
       xpEventsSum,
       savedWords: (saved.data ?? []).map(r => ({
         cloudId: r.id as string,
@@ -144,7 +152,11 @@ export function reconcileXp(localXp: number, cloudXp: number | null, xpEventsSum
  * - quiz stats: per type, the record with more attempts wins wholesale
  *   (mixing attempts from one side with corrects from the other would
  *   fabricate an accuracy);
- * - pronunciation award days: per pair, the later day wins;
+ * - pronunciation / quiz award days: per key, the later day wins;
+ * - daily history: union of days; a shared day takes the max xp and the max
+ *   line count (both sides record the same underlying activity, so summing
+ *   would double-count; a day only one side has is adopted as recorded —
+ *   nothing is ever reconstructed or invented);
  * - streak/lastDay: the side with the more recent activity day wins.
  */
 export function mergeIntoLocal(cloud: CloudState): Progress {
@@ -218,6 +230,30 @@ export function mergeIntoLocal(cloud: CloudState): Progress {
   }
   merged.pronAwarded = pronAwarded
 
+  // Quiz award days: per story, the later day wins (same rule as pron_state).
+  const quizAwarded: Record<string, string> = { ...local.quizAwarded }
+  for (const [key, day] of Object.entries(cloud.quizAwarded ?? {})) {
+    if (!quizAwarded[key] || day > quizAwarded[key]) quizAwarded[key] = day
+  }
+  merged.quizAwarded = quizAwarded
+
+  // Daily history (migration 005): union of days, per-day max for xp and
+  // lines. A legacy entry without a line count keeps whichever side recorded
+  // one. Capped at the most recent 370 days so the jsonb stays bounded.
+  if (cloud.history) {
+    const byDay = new Map<string, DayHistory>()
+    for (const h of local.history) byDay.set(h.day, h)
+    for (const h of cloud.history) {
+      const ex = byDay.get(h.day)
+      if (!ex) { byDay.set(h.day, h); continue }
+      const lines = ex.lines === undefined ? h.lines
+        : h.lines === undefined ? ex.lines
+        : Math.max(ex.lines, h.lines)
+      byDay.set(h.day, { day: h.day, xp: Math.max(ex.xp, h.xp), ...(lines !== undefined ? { lines } : {}) })
+    }
+    merged.history = [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-370)
+  }
+
   // Saved words: union keyed like the store (lowercase English). For a word
   // present on both sides keep the more advanced SRS state: later due date,
   // then more repetitions.
@@ -234,9 +270,9 @@ export function mergeIntoLocal(cloud: CloudState): Progress {
   }
   merged.saved = saved
 
-  // history and quizAwarded have no cloud columns; they stay exactly as
-  // local has them. The pendingReviews / xpLog / pendingAttempts outboxes are
-  // also local-only until flushed by push.
+  // The pendingReviews / xpLog / pendingAttempts outboxes stay local-only
+  // until flushed by push. (history and quizAwarded sync via migration 005
+  // columns when present; on a pre-005 database they simply stay local.)
   try { localStorage.setItem(LS_KEY, JSON.stringify(merged)) } catch { /* storage full/blocked: merged state still returned */ }
   return merged
 }
@@ -341,16 +377,22 @@ export async function pushCloudState(userId: string): Promise<SyncResult> {
     correct_chars: p.correctChars, total_chars: p.totalChars, updated_at: new Date().toISOString(),
     completed: p.completed, resume: p.resume,
     completed_lines: p.completedLines, quiz_stats: p.quizStats, pron_state: p.pronAwarded,
+    history: p.history, quiz_state: p.quizAwarded,
   }
   let progErr = (await supabase.from('user_progress').upsert(fullRow)).error
   if (progErr) {
-    const no004 = { ...fullRow }
-    delete no004.completed_lines; delete no004.quiz_stats; delete no004.pron_state
-    progErr = (await supabase.from('user_progress').upsert(no004)).error
+    const no005 = { ...fullRow }
+    delete no005.history; delete no005.quiz_state
+    progErr = (await supabase.from('user_progress').upsert(no005)).error
     if (progErr) {
-      const base = { ...no004 }
-      delete base.completed; delete base.resume
-      progErr = (await supabase.from('user_progress').upsert(base)).error
+      const no004 = { ...no005 }
+      delete no004.completed_lines; delete no004.quiz_stats; delete no004.pron_state
+      progErr = (await supabase.from('user_progress').upsert(no004)).error
+      if (progErr) {
+        const base = { ...no004 }
+        delete base.completed; delete base.resume
+        progErr = (await supabase.from('user_progress').upsert(base)).error
+      }
     }
   }
   if (progErr) failures.push('بيانات التقدم')
