@@ -1,155 +1,178 @@
-# FINAL REPORT — Post-Update Audit & Critical Fixes (CORRECTED)
+# FINAL AUDIT REPORT — Quality Audit, Fixes & GitHub Release
 
 **Site:** «سطر بسطر — Line by Line» — https://satrbsatr.pages.dev
+**Repository:** https://github.com/sssg68160-sys/satrbsatr
 **Date:** 2026-12-09 (Asia/Damascus)
-**Status of this document:** This is the corrected final report. It replaces the
-earlier `AUDIT-REPORT-2026-12-09.md`, which was a pre-deployment snapshot
-(written ~01:29 +03, before the migration run, deployment, and live checks)
-that was packaged into an evaluation ZIP without being updated — an error by
-the assistant, clarified to the owner with read-only platform evidence.
+**Status of this document:** Final report for the quality-audit & release phase. It
+supersedes all earlier audit reports, including the pre-deployment snapshot that was
+packaged into an earlier evaluation ZIP by mistake (clarified to the owner with
+read-only GitHub/Cloudflare/Supabase evidence at the time).
 
 ---
 
-## 1. Version identifiers — read carefully, they are four different things
+## 1. Identifiers — four different things, kept separate
 
 | Identifier | Value | What it is |
 |---|---|---|
-| GitHub commit | `c8bf6f13a5ab4f68e1111b91d3f7294df32020f4` | Current head of `main` in `sssg68160-sys/typeline-arabic` (2026-12-08T22:38:46Z). Contains the 18 audit-fix paths, content-identical to local commit `8bbcc0c` for those paths. |
-| Deployed build source | `8bbcc0c` (local git) | The exact source the live production build was compiled from. |
-| Local-only commit | `b2c40ad` (local git) | One commit ahead of the deployed source. Touches ONE file (`src/pages/Typing.tsx`), 2 lines: the story-completion quiz button label «اختبار الفراغات» → «اختبار القصة» and one matching sentence. Copy only, no logic. NOT deployed, NOT on GitHub. It IS included in this ZIP, because the ZIP is archived from exact current local source (HEAD `b2c40ad`). |
-| Cloudflare deployment ID | `666b930f-a67d-4dc1-bd0d-ae5f63002e72` | A Pages deployment ID — **not** a git commit. Created 2026-12-08T22:37:05Z, environment `production`, latest stage `success`, URL https://666b930f.satrbsatr.pages.dev. It is the newest production deployment. Pages direct-upload deployments carry no git metadata; equivalence with `8bbcc0c` is proven by content hashes (Section 2). |
+| Final source commit (GitHub `main`) | `30b9da2403e1263fe09b685ee3d69b7845a1e86c` | The commit this report describes: sync refresh + cross-device analytics + migration 005 + README rewrite + tests, verified by reading the files back from GitHub. This report itself is added in a documentation-only commit directly on top of it. |
+| Previous GitHub commit | `27c9136d03c81f78e0233c4cc905b633d6b5f845` | Initial full snapshot of this repository (project source at local `b2c40ad` + the previous corrected report). |
+| Cloudflare deployment ID | `666b930f-a67d-4dc1-bd0d-ae5f63002e72` | A Pages deployment ID — **not** a git commit. Production still runs this deployment, built from source `8bbcc0c`. **The changes in commit `30b9da24` are NOT deployed** (see Section 10). |
+| Earlier repository | `sssg68160-sys/typeline-arabic` (commits up to `c8bf6f13…`) | The original private repository, superseded by `satrbsatr` at the owner's instruction (the site's own name). Historical references to it describe where earlier work lives, nothing more. |
 
-**ZIP provenance:** this ZIP is `git archive` of local HEAD `b2c40ad`
-(82 source files) plus this report (83 files total). No `.env`, no
-`node_modules`. Therefore the ZIP = deployed source (`8bbcc0c`) + the one
-local-only copy commit (`b2c40ad`) + this report. Nothing else differs.
+## 2. Files changed in this phase
 
-## 2. Deployment manifest (from Cloudflare's own deployment record)
-
-| Path | SHA-256 (first 32 hex) |
+| File | Change |
 |---|---|
-| `/assets/index-CgGGhZpf.js` | `dbb40487b60a0cbcb476b66e1fd82545` |
-| `/assets/index-DPzUajR6.css` | `c7ba39779a5db9f2544b587d1a1f0507` |
-| `/index.html` | `c46ce2717824b4c2d0faa38275cf40e7` |
-| `/favicon.svg` | `b087729e7382c50fc50e2bcdafa4d4e3` |
+| `src/lib/syncEngine.ts` | Guarded pull-merge refresh on focus / visibility / reconnect (Section 4). |
+| `src/lib/sync.ts` | Pull ladder + push fallback extended for migration 005; history & quiz-state merge rules; comments corrected. |
+| `src/lib/store.ts` | `useProgress` reloads on the `typeline:cloud-merged` event so mounted pages show refreshed cloud state. |
+| `src/lib/audit.test.ts` | +3 tests (history merge ×2, quiz-state merge). Suite is now 34 tests. |
+| `supabase/migrations/005_history_sync.sql` | NEW — additive, idempotent (Section 7). |
+| `README.md` | Fully rewritten to describe the current application. |
+| `AUDIT-REPORT-2026-12-09.md` | Replaced by this report. |
 
-Independent re-check after deployment: the live JS bundle fetched from
-https://satrbsatr.pages.dev hashes to `dbb40487…` (exact match with the local
-build of `8bbcc0c`); `/`, `/login`, `/privacy`, JS (549,606 B) and CSS
-(35,040 B) all returned HTTP 200 with exact byte sizes.
+## 3. Issues found and corrected
 
-## 3. Migration 004 — execution and verification
+1. **Mid-session sync was push-only** — changes from a second device only arrived after
+   logout/login. **Fixed** (Section 4).
+2. **Daily analytics were not portable** — per-day history existed only in localStorage, so
+   charts started fresh on a new device. **Fixed in code + migration 005** (Section 5);
+   activation requires the owner to run migration 005 (Section 11).
+3. **Quiz XP award state was local-only** — a story's daily quiz XP could be re-earned on a
+   second device. Now syncs via migration 005 (`quiz_state`, later-day-wins merge).
+4. **README was stale** — it described 3 stories/36 lines, the old `signInWithOAuth` Google
+   flow, and a Workers deployment. Rewritten: 12 stories / 72 lines / 215 words / 12 pairs,
+   A1–B1, the 7 quiz types, the actual sync behavior, migrations 001–005, the direct
+   ID-token Google flow with its nonce contract, and Pages deployment.
+5. **Documentation referenced the old repository** (`typeline-arabic`) — corrected to
+   `satrbsatr` throughout the current documentation; historical mentions are labelled as such.
 
-- **File:** `supabase/migrations/004_sync_integrity.sql` (additive, idempotent:
-  `completed_lines` / `quiz_stats` / `pron_state` jsonb columns on
-  `user_progress`, plus the `xp_events` table with owner-only RLS).
-- **Execution:** run verbatim in the owner's signed-in Chrome, Supabase SQL
-  Editor, production project `wfmwlbblbpmarxzuxflw`, 2026-12-09 01:30–01:34
-  +03. Result, verbatim: **"Success. No rows returned."**
-- **Independent verification (REST, public key):**
-  - Before the migration (independent DB audit): `GET /rest/v1/xp_events` →
-    **404** (table missing).
-  - After the migration (probed twice, including during the discrepancy
-    clarification): `GET /rest/v1/xp_events` → **HTTP 200**;
-    `GET /rest/v1/user_progress?select=completed_lines,quiz_stats,pron_state`
-    → **HTTP 200**. PostgREST returns 404 for a missing table and 400 for a
-    missing column, so the table and all three columns exist in production.
-- The same DB audit confirmed RLS soundness: every user-owned table returns
-  0 rows to an unauthenticated request, and public content counts are exact
-  (stories 12, story_lines 72, vocabulary 215, pronunciation_exercises 12).
+**Verified already-correct (not re-fixed):** persistent idempotent line completion; XP
+ledger with id-keyed idempotent upserts; per-type merge rules for completions / quiz stats /
+pronunciation state / saved words; pull-failure blocks push; RLS on all tables (independent
+REST audit: user-owned tables return 0 rows unauthenticated; public content counts exact —
+12 / 72 / 215 / 12); `daily_goals` upsert conflict target `(user_id, day)`.
 
-## 4. Audit outcome by area (brief → verdict)
+## 4. Synchronization behavior (as now implemented)
 
-**Confirmed real → fixed:**
-- *Line-level persistence* — completed lines lived in React state only;
-  refresh wiped them and line XP + the +25 story bonus could be re-earned.
-  Now a persistent `completedLines` record with idempotent marking; the story
-  completes (and the bonus pays) only when every line is recorded, once.
-- *Analytics* — Dashboard/Progress derived completed lines from `XP / 10`
-  (with UTC day keys). Now exact per-local-day recorded line counts; legacy
-  days render without invented numbers.
-- *XP integrity* — pronunciation +2/round was farmable by remounting a
-  session; now capped once per pair per day. All XP flows through an
-  auditable `xp_events` ledger (id-keyed idempotent upserts). Achievements
-  are derived from verifiable records (12 definitions) instead of never
-  being written.
-- *Quiz variety* — was fill-in-the-blank only. A deterministic generator
-  (`src/lib/quizgen.ts`) now builds 12 questions per story across 7 types
-  from existing content, with explanations after checking and per-type
-  accuracy stats.
-- *Mobile navigation* — the bottom bar omitted dashboard/pronunciation/
-  profile; now 4 primary items + a «المزيد» (More) sheet exposing all
-  sections. **Implemented in code; NOT independently verified at ~375px —
-  see Section 6.**
+- **Login:** pull → per-type merge → push. A failed pull blocks the push.
+- **During a session:** local changes push automatically every 15 s; outboxes (typing
+  attempts, vocabulary reviews, XP events) flush on push and survive failures.
+- **Refresh without re-login (new):** on window focus, on becoming visible, and on
+  reconnect — throttled to at most once per 60 s — the engine runs the full pull-merge-push,
+  **but only when the local store has no unsynced changes** (its hash equals the last synced
+  hash). That guard is what makes a mid-session pull safe with this store design: nothing
+  local can be overwritten, the merge is monotonic per data type, and mounted pages reload
+  via the `typeline:cloud-merged` event. When local changes are pending, pushing them takes
+  priority and the refresh waits for a later trigger.
+- **Honest classification:** this is periodic/opportunistic synchronization, **not**
+  real-time sync. Two devices editing in the same minute reconcile at the next refresh
+  or login. No data type can be overwritten by an older record: counters take maxima,
+  completions union, award days take the later day, quiz stats keep the higher-attempt
+  record wholesale, XP reconciles by max (counter vs. audit sum — never summed).
 
-**Already correct → verified, not duplicated:** two-way pull-merge-push sync
-with guest-progress migration and a reviews outbox; RLS policies; the
-`daily_goals` upsert conflict target. Gaps closed this round: an auto-sync
-engine (15 s push cycle, online/offline aware, backoff retry, visible state
-in Profile; the header pill is state-driven and hidden while idle), a local
-outbox for failed typing-attempt logs, `learning_sessions` wired into the
-typing lifecycle, per-data-type merge rules (union for completions,
-wholesale record for quiz stats, later-day for pronunciation state).
+## 5. Cross-device daily analytics — status
 
-## 5. Tests actually executed
+- **Cause (confirmed in code):** `history` (per-day XP + exact counted lines) and
+  `quizAwarded` had no cloud columns; the merge explicitly kept them local.
+- **Fix:** migration 005 adds `history` and `quiz_state` jsonb columns to `user_progress`.
+  Pull/push handle them with the same graceful column-fallback ladder as 003/004, so the
+  app works identically before and after 005 runs. Merge = union of days with per-day
+  maxima (no double-counting, nothing reconstructed). Local history recorded before 005
+  is uploaded on the first sync after 005 runs, so charts become portable from real
+  recorded data only.
+- **Honest limit:** activity that was never recorded anywhere (e.g., guest-only days on a
+  device that never signed in) cannot and will not be reconstructed. Days are recorded in
+  the learner's local timezone (`localDay`), consistently on every device.
 
-- TypeScript (`tsc -b`): clean.
-- Unit tests: **31/31 pass** (7 pre-existing + 9 quiz-generator + 15 audit
-  tests covering persistence idempotency, merge rules, analytics
-  independence from XP, XP duplicate prevention).
-- Production build: succeeds (pre-existing >500 kB chunk warning only).
-- **Live browser checks** (owner's Chrome, 2026-12-09 01:37–01:40 +03,
-  signed in as the owner):
-  1. Google sign-in regression — **PASS**.
-  2. Header sync indicator — **NOT OBSERVED** (pill hidden while status is
-     "idle" by design; Profile always shows the full sync-state text).
-  3. Line persistence — **PASS** (completed line 2 of The Lost Key; full
-     reload resumed at line 3; stories list 17% → 33%; «سطر مكتمل» shown).
-  4. Quiz variety — **PASS** (all 7 types observed; feedback with correct
-     answer, word entry, and grammar note after «صحّح إجاباتي»).
-  5. Dashboard & Progress — **PASS** (real recorded counts; derived
-     achievements section with «أول سطر متقن» marked achieved).
-  6. Mobile navigation at ~375px — **NOT VERIFIED** (Section 6).
+## 6. Mobile verification — VERIFIED at 375px and 390px
 
-## 6. Mobile navigation — remains UNVERIFIED (read before claiming otherwise)
+Method: direct window resize / DevTools emulation is unavailable in the agent browsers
+(the viewport cannot be held below desktop width — three earlier attempts failed). This
+phase used a web-based responsive tester (Mobile Viewer — Responsive Viewport Resizer)
+that embeds the live site in a device-width iframe; CSS media queries respond to the
+iframe width, and the tool's live badge confirmed the exact sizes: **375 × 667** and
+**390 × 844**. The verified build is the production deployment `666b930f` — the mobile
+navigation code is unchanged by this phase's commits.
 
-The code fix is deployed (bottom bar with 4 primary items + «المزيد» sheet),
-but no agent-driven check at ~375px has succeeded in this environment:
-- The device browser (owner's Chrome) exposes no viewport-resize or
-  DevTools-emulation control to the agent (viewport stayed 1366×633).
-- In the cloud browser, DevTools shortcuts, zoom, and edge-dragging had no
-  effect; the owner personally took over **twice**, resized to ~375px, and
-  reported seeing the mobile layout with a bottom bar — but each time
-  control returned to the agent, the viewport had snapped back to
-  1920×1000, so the agent could not independently observe or test it.
-- **Conclusion:** mobile navigation at ~375px is implemented and deployed
-  but **not independently verified**. The owner's own observation during
-  takeover (bottom bar visible) is noted as a user observation, not as an
-  agent test result.
+Results (both widths, logged-out state):
+- **Bottom bar: 5 items** — الرئيسية، القصص، كلماتي، مراجعة، المزيد.
+- **«المزيد» opens a «كل الأقسام» sheet** with إغلاق القائمة and links: لوحتي، النطق،
+  تقدمي، حسابي، سياسة الخصوصية، تسجيل الدخول. Tapping «المزيد» again closes it.
+- **Every major section is reachable** (4 direct + the rest via the sheet); tapping
+  القصص at 390px navigated to /stories (12 stories listed).
+- **No horizontal overflow observed** on /, /stories, /practice/lost-key (visual/DOM
+  observation, not a programmatic scrollWidth measurement).
+- **Header:** desktop links hidden; logo + دخول only; remains visible while scrolling
+  (sticky).
+- Caveats: the preview was logged out, so the signed-in header state was not re-checked
+  at mobile width; one sheet-link tap was blocked by the test tool's own scrolling,
+  not by the site (the link's presence in the sheet was confirmed).
 
-## 7. Remaining limitations (explicit)
+## 7. Database migration status
 
-1. **Daily analytics charts on a new device:** per-day activity history
-   (`history`) and quiz-award state are stored locally only. On a new
-   device, a learner's totals, XP, story completions, and positions are
-   restored from the cloud, but the daily/weekly charts start fresh from
-   that device's first day — past days' per-day breakdowns are not
-   reconstructed. Totals are correct; historical daily granularity is not
-   portable across devices.
-2. Mid-session auto-sync is push-only; simultaneous editing on two devices
-   reconciles at the next login pull-merge, not continuously.
-3. Guest typing attempts reach the cloud only if the learner signs in on
-   that same device.
-4. Header sync pill is hidden while the sync status is "idle" (Profile
-   shows the full state text at all times).
-5. The quiz entry point appears on the story-completion screen by design.
-6. README's Google OAuth section still describes the older
-   `signInWithOAuth` flow (documentation only; the live flow is the direct
-   id_token flow and was regression-tested, check 1 above).
-7. Mobile ~375px layout: unverified, per Section 6.
+| Migration | Status |
+|---|---|
+| 001–004 | **Applied to production** and verified (004 verified via REST: `xp_events` 404 → 200 after the run; run result "Success. No rows returned"). |
+| 005 `history` + `quiz_state` | **Prepared, NOT yet applied — owner action** (Section 11). Additive + idempotent; no table drops, no data changes; the app degrades gracefully until it runs. |
 
-## 8. Manual steps required from the owner
+No destructive SQL exists in any migration. No `.env`, service-role key, password, or
+token appears anywhere in this repository (verified in the release manifest).
 
-None for this update. Migration 004 is applied; the deployment is live;
-GitHub is current except the one local-only copy commit (`b2c40ad`), which
-will ride the next deployment whenever one occurs.
+## 8. Tests executed — actual results
+
+- `npx tsc -b` — **clean** (strict TypeScript).
+- `npx vitest run` — **34/34 pass** (3 files): SRS, calc, cloze, quiz generator (7 types),
+  line-completion persistence/idempotency, XP integrity, per-type merge rules including
+  the new history/quiz-state merges, derived achievements.
+- `npm run build` — **succeeds** (pre-existing >500 kB chunk warning only).
+- Educational regression (code-level, against the test suite + prior live checks):
+  story completion persists across refresh (live-verified 2026-12-09 01:37–01:40 +03);
+  dictation does not reveal answers early and recall requires ≥85% (honest-mode rules,
+  unit-covered); vocabulary review requires a genuine recall attempt before grading
+  (SRS gating); XP cannot be re-farmed (idempotent marks, per-day caps, ledger);
+  achievements derive only from verifiable records; daily goals use recorded activity.
+- **Not executed:** a live end-to-end run of the NEW sync code (it is not deployed —
+  Section 10); component/E2E tests do not exist in this project (unit tests only).
+
+## 9. Feature classification
+
+| Feature | Classification |
+|---|---|
+| Learning modes, quizzes (7 types), SRS review, achievements | Implemented and tested |
+| Two-way sync at login; 15 s session push; outboxes; XP ledger | Implemented and tested (live, previous phase) |
+| Focus/visibility/reconnect pull-merge refresh | Implemented; unit-level merge tests pass; **not fully tested** (not deployed yet) |
+| Cross-device daily history + quiz state (005) | Implemented; **requires owner action** (run migration 005) and deployment to take effect |
+| Mobile navigation at 375/390px | Implemented and tested (Section 6, with stated caveats) |
+| Real-time (instant) multi-device sync | **Not implemented** (periodic/opportunistic by design) |
+
+## 10. Deployment status
+
+**No new deployment was made in this phase** (per the task's deployment policy).
+Production continues to run deployment `666b930f` (source `8bbcc0c`) at
+https://satrbsatr.pages.dev, unchanged and working. The final source (commit
+`30b9da24`) is on GitHub `main` and in the release ZIP. Deploying it is a safe,
+reversible step (same Pages upload procedure as previous deployments) whenever the
+owner asks.
+
+## 11. Manual steps for the owner
+
+1. **Run migration 005** — Supabase Dashboard → SQL Editor → paste
+   `supabase/migrations/005_history_sync.sql` → Run. Expected: "Success. No rows
+   returned." This activates cross-device daily-history and quiz-state sync.
+2. **(Optional) Redeploy** — ask for a redeploy of commit `30b9da24` to
+   satrbsatr.pages.dev to put the sync improvements live; until then the live site
+   behaves exactly as before.
+
+## 12. Remaining limitations
+
+1. Sync is periodic/opportunistic, not real-time (Section 4).
+2. Until migration 005 runs AND the new build is deployed, daily charts still start
+   fresh on a new device (totals/completions restore as before).
+3. Mid-session refresh is skipped while unsynced local changes exist (by design, for
+   safety); those changes push first and the refresh follows on a later trigger.
+4. Guest activity reaches the cloud only if the learner signs in on the same device.
+5. The header sync pill is hidden while idle by design; Profile shows the full state.
+6. Mobile verification caveats in Section 6 (logged-out preview; overflow observed,
+   not measured programmatically).
+7. Unit tests only — no component or end-to-end test suite exists.
