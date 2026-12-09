@@ -176,3 +176,85 @@ owner asks.
 6. Mobile verification caveats in Section 6 (logged-out preview; overflow observed,
    not measured programmatically).
 7. Unit tests only — no component or end-to-end test suite exists.
+
+---
+
+## Addendum — Final Update Mission (2026-12-09, second phase)
+
+Executed against this repository's actual state (verified head `c624ca61` before
+starting; previously verified work was re-checked, not redone).
+
+**New source commit:** `1f441e9071fa964765940ca4b424d6ee0330e3c6` (on top of
+`30b9da24`). This addendum is added in a documentation-only commit on top of it.
+
+### Changes in this phase
+- **Honest pending sync status** (`syncEngine.ts`, `store.ts`, `shared.tsx`,
+  `Profile.tsx`): a new `pending` status («بانتظار المزامنة») is raised the moment
+  local changes exist that have not been pushed yet — the store announces every
+  write (`typeline:local-changed`), so the header pill never claims «متزامن»
+  while changes are waiting. Profile shows the matching full text.
+- **Route-level code splitting** (`App.tsx`): all pages except the landing page
+  are `React.lazy` chunks. Main bundle: **549,606 B → 475,382 B**; the >500 kB
+  chunk warning is gone; 19 JS chunks total, pages load on demand.
+- **Tests 34 → 39**: new `content.test.ts` (content integrity) and full-corpus
+  quiz coverage (below). `npx tsc -b` clean; `npx vitest run` **39/39**;
+  `npm run build` succeeds.
+
+### Educational content review (all 72 lines read)
+Counts extracted from the source data, not from documents: **12 stories,
+72 lines, 215 unique vocabulary words, 12 minimal pairs** — matching the
+documentation. Every English line and Arabic translation was read: grammar is
+sound and level-appropriate (A1 dialogues → B1 conditionals / past perfect /
+passive), translations are accurate and natural, no misleading literal
+translations and no content errors were found, so **no content was changed**.
+New automated guards: content-integrity tests (counts, unique ids, valid
+levels, non-empty fields, IPA format, note present on every line — the note is
+the explanation source) and quiz tests proving **all 7 question types are
+exercised across the corpus**, unique question ids, valid line references, and
+the previously existing guarantees (unique options, exactly one correct answer,
+word-order reconstruction and grading).
+
+### XP & security review
+- Code audit: the only place XP increases is inside `withXp()` (store.ts) —
+  every award appends an id-keyed ledger event; flushes upsert with
+  `ignoreDuplicates`, so retries after a network failure cannot double-award.
+  Idempotent line marks and per-day caps (quiz per story, pronunciation per
+  pair) are unit-tested.
+- **Live production probes (2026-12-09, non-destructive):** anonymous read of
+  `xp_events` / `user_progress` returned zero rows (RLS holds); an anonymous
+  INSERT into `xp_events` was **rejected (HTTP 401)**; public `stories` count
+  = 12 as designed; selecting the `history` column returned **HTTP 400**,
+  confirming migration 005 is still **not applied** (owner action, unchanged).
+- Honest limit (unchanged): XP is awarded client-side by architectural design;
+  RLS confines any tampering to the tamperer's own account, and the ledger
+  makes awards auditable. Server-side award validation would require a backend
+  component and is documented as a proposal, not implemented.
+
+### Responsive verification — additional widths (live site, iframe tester,
+exact badge-confirmed sizes; the verified build is still deployment `666b930f`)
+- **430 × 932:** mobile layout; home/login/stories/practice render fully in one
+  column; no overflow observed. One unconfirmed observation inside the tester
+  only: the fixed bottom bar appeared to overlap the login button when
+  scrolled — the layout already gives main content bottom padding (`pb-24`),
+  and the artifact did not reproduce outside the tester; recorded as
+  unconfirmed, not as a defect.
+- **768 × 1024:** mobile navigation persists (transitional width); all checked
+  pages render fully; no overflow or overlap observed.
+- **1024 × 1366:** mobile navigation still shown at this width (the desktop
+  breakpoint sits above it); pages render fully; no overflow observed.
+- **1366 × 768:** full desktop layout; additionally verified by direct
+  signed-in load: /dashboard and /progress render completely (goal ring,
+  weekly bars, daily-activity chart fitting its container, achievements) with
+  no overflow or clipping.
+- RTL/LTR correct at all four widths. **Not checked:** /dashboard and
+  /progress layouts at 430/768/1024 (the tester preview is logged out and
+  those routes redirect to /login); grid column counts at 768/1024 were
+  confirmed from rendered content rather than full-page visual scans
+  (tester height-slice limitation).
+
+### Status deltas vs. the main report above
+- Mobile verification now covers **375, 390, 430, 768, 1024, 1366** (with the
+  caveats stated in each section).
+- Deployment status is unchanged: **nothing new was deployed**; production
+  still runs `666b930f`. Migration 005 remains a pending owner action, and
+  redeploy awaits the owner's «انشر».
