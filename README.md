@@ -138,10 +138,12 @@ Without any `.env`, the app works completely in guest mode.
 1. Create a free project at https://supabase.com.
 2. SQL Editor → run the migrations **in order**: `001_init.sql`, `002_content_sync.sql`,
    `003_progress_meta.sql`, `004_sync_integrity.sql`, `005_history_sync.sql`, then `seed.sql`.
-   All migrations are additive and idempotent. The production project has 001–004 applied;
-   **005 is prepared and must be run by the project owner** (one paste in the SQL Editor) to
-   enable cross-device daily-history sync — until then the app syncs everything else and
-   history stays local, exactly as before.
+   All migrations are additive and idempotent. The production project has **001–005 all
+   applied and verified**; 005 (`history` + `quiz_state` on `user_progress`) was applied on
+   2026-12-09 and verified in the Table Editor (jsonb, NOT NULL, defaults `'[]'` / `'{}'`)
+   and via REST (the columns answer 200; anonymous access is still rejected). Cross-device
+   daily-history sync is therefore active in the database; it takes effect for learners
+   once a build containing the 005-aware sync code is deployed.
 3. Project Settings → API → copy the **Project URL** and the **publishable (anon) key** into
    `.env` (copy `.env.example`):
 
@@ -200,10 +202,11 @@ it served a blank page; Pages is canonical.)
 
 ## Testing
 
-- `npm test` — Vitest unit tests (34): SRS scheduling, WPM/accuracy math, cloze checking,
-  the 7-type quiz generator, persistent line completion and idempotency, per-type sync
-  merge rules (including cross-device daily history), XP-integrity rules, and derived
-  achievements.
+- `npm test` — Vitest unit tests (39): SRS scheduling, WPM/accuracy math, cloze checking,
+  the 7-type quiz generator (all seven types exercised across the corpus), content
+  integrity (12 stories / 72 lines / 215 words / 12 pairs), persistent line completion
+  and idempotency, per-type sync merge rules (including cross-device daily history),
+  XP-integrity rules, and derived achievements.
 - `npx tsc -b` — strict TypeScript validation.
 - Manual QA checklist: guest typing flow end-to-end (listen → type → summary → quiz), saving
   a word, review-due flow, minimal-pairs playback, goal/streak updates, RTL/LTR rendering,
@@ -224,5 +227,6 @@ it served a blank page; Pages is canonical.)
   `001_init.sql` ran without errors.
 - **Google login fails with "Nonces mismatch"** → the nonce contract in "Google sign-in" above:
   hash to Google, raw nonce to Supabase.
-- **Daily charts start fresh on a new device** → migration `005_history_sync.sql` has not been
-  run yet on the project; run it in the SQL Editor (additive, safe to re-run).
+- **Daily charts start fresh on a new device** → the deployed build predates the
+  005-aware sync code. Migration `005_history_sync.sql` itself is applied on the
+  production project (2026-12-09); deploy a current build to activate the sync.

@@ -114,7 +114,7 @@ Results (both widths, logged-out state):
 | Migration | Status |
 |---|---|
 | 001–004 | **Applied to production** and verified (004 verified via REST: `xp_events` 404 → 200 after the run; run result "Success. No rows returned"). |
-| 005 `history` + `quiz_state` | **Prepared, NOT yet applied — owner action** (Section 11). Additive + idempotent; no table drops, no data changes; the app degrades gracefully until it runs. |
+| 005 `history` + `quiz_state` | **APPLIED to production 2026-12-09 03:16–03:18 +03 and verified** — see the Correction at the end of this report. (At the time the main text was written it was prepared-but-unapplied; that status is superseded.) |
 
 No destructive SQL exists in any migration. No `.env`, service-role key, password, or
 token appears anywhere in this repository (verified in the release manifest).
@@ -157,9 +157,9 @@ owner asks.
 
 ## 11. Manual steps for the owner
 
-1. **Run migration 005** — Supabase Dashboard → SQL Editor → paste
-   `supabase/migrations/005_history_sync.sql` → Run. Expected: "Success. No rows
-   returned." This activates cross-device daily-history and quiz-state sync.
+1. ~~**Run migration 005**~~ — **DONE 2026-12-09** (see the Correction at the end
+   of this report): applied verbatim in the SQL Editor, "Success. No rows
+   returned", and independently verified. No further database action is pending.
 2. **(Optional) Redeploy** — ask for a redeploy of commit `30b9da24` to
    satrbsatr.pages.dev to put the sync improvements live; until then the live site
    behaves exactly as before.
@@ -258,3 +258,19 @@ exact badge-confirmed sizes; the verified build is still deployment `666b930f`)
 - Deployment status is unchanged: **nothing new was deployed**; production
   still runs `666b930f`. Migration 005 remains a pending owner action, and
   redeploy awaits the owner's «انشر».
+
+### Correction — migration 005 has since been APPLIED (2026-12-09 03:16–03:18 +03)
+
+After the owner reviewed the full SQL and approved application only, migration
+005 was executed verbatim in the production Supabase SQL Editor. Result:
+**"Success. No rows returned."** Verified three ways: (1) Table Editor —
+`history` jsonb NOT NULL default `'[]'::jsonb`, `quiz_state` jsonb NOT NULL
+default `'{}'::jsonb`, the 2 existing `user_progress` rows intact with the
+defaults filled, `stories` still 12 rows; (2) independent REST probes —
+`user_progress?select=history,quiz_state` now returns **200** (it returned 400
+before), anonymous reads still return zero rows and an anonymous INSERT is
+still rejected (401); (3) the migration contains no policy changes, and RLS
+behavior is unchanged. Everywhere the main report and the addendum above say
+"005 prepared / not applied / pending owner action", read instead: **applied
+and verified**. The only remaining owner action is the redeploy («انشر»),
+which has still not been performed.
