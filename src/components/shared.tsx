@@ -7,9 +7,9 @@ export function Logo({ size = 36 }: { size?: number }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-        <rect x="4" y="4" width="56" height="56" rx="14" fill="#09090b" />
+        <rect x="4" y="4" width="56" height="56" rx="14" fill="#0f766e" />
         <path d="M18 24h28M18 33h20" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
-        <path d="M38 47l7-14 3 6 4-3-6 11z" fill="#fff" />
+        <path d="M38 47l7-14 3 6 4-3-6 11z" fill="#fcd34d" />
       </svg>
       <span className="leading-tight">
         <span className="block text-base font-bold text-zinc-900">سطر بسطر</span>
@@ -22,7 +22,7 @@ export function Logo({ size = 36 }: { size?: number }) {
 const NAV = [
   { to: '/', label: 'الرئيسية' }, { to: '/dashboard', label: 'لوحتي' },
   { to: '/stories', label: 'القصص' }, { to: '/vocabulary', label: 'كلماتي' },
-  { to: '/review', label: 'المراجعة' }, { to: '/pronunciation', label: 'النطق' },
+  { to: '/review', label: 'المراجعة' }, { to: '/challenge', label: 'تحدي اليوم' }, { to: '/pronunciation', label: 'النطق' },
   { to: '/progress', label: 'تقدمي' },
 ]
 
@@ -68,7 +68,7 @@ export function Layout() {
             <SyncPill />
             {user
               ? <><Link to="/profile" className="hidden text-sm font-medium text-zinc-600 hover:text-zinc-900 sm:block">{user.email}</Link><button onClick={signOut} className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm font-medium hover:bg-zinc-50">خروج</button></>
-              : <Link to="/login" className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800">دخول</Link>}
+              : <><Link to="/login" className="hidden rounded-lg px-3 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 sm:block">تسجيل الدخول</Link><Link to="/register" className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[.98]">إنشاء حساب</Link></>}
           </div>
         </div>
       </header>
@@ -86,12 +86,13 @@ export function Layout() {
           <button className="absolute inset-0 h-full w-full bg-zinc-950/30" aria-label="إغلاق القائمة" onClick={() => setMoreOpen(false)} />
           <div className="absolute inset-x-0 bottom-16 border-t border-zinc-200 bg-white p-4 pb-6 shadow-[0_-8px_30px_rgba(0,0,0,0.08)]">
             <div className="grid grid-cols-2 gap-2">
-              {[{ to: '/dashboard', label: 'لوحتي' }, { to: '/pronunciation', label: 'النطق' }, { to: '/progress', label: 'تقدمي' }, { to: '/profile', label: 'حسابي' }, { to: '/privacy', label: 'سياسة الخصوصية' }].map(n => (
+              {[{ to: '/dashboard', label: 'لوحتي' }, { to: '/challenge', label: 'تحدي اليوم' }, { to: '/pronunciation', label: 'النطق' }, { to: '/progress', label: 'تقدمي' }, { to: '/profile', label: 'حسابي' }, { to: '/privacy', label: 'سياسة الخصوصية' }].map(n => (
                 <NavLink key={n.to} to={n.to} className={({ isActive }) => `rounded-xl border px-4 py-3.5 text-sm font-medium ${isActive ? 'border-zinc-900 bg-zinc-900 text-white' : 'border-zinc-200 text-zinc-800'}`}>{n.label}</NavLink>
               ))}
               {user
                 ? <button onClick={() => { setMoreOpen(false); void signOut() }} className="rounded-xl border border-zinc-200 px-4 py-3.5 text-start text-sm font-medium text-zinc-800">تسجيل الخروج</button>
-                : <Link to="/login" className="rounded-xl border border-zinc-200 px-4 py-3.5 text-sm font-medium text-zinc-800">تسجيل الدخول</Link>}
+                : <><Link to="/login" className="rounded-xl border border-zinc-200 px-4 py-3.5 text-sm font-medium text-zinc-800">تسجيل الدخول</Link>
+                   <Link to="/register" className="rounded-xl border border-teal-700 bg-teal-700 px-4 py-3.5 text-sm font-semibold text-white">إنشاء حساب</Link></>}
             </div>
           </div>
         </div>

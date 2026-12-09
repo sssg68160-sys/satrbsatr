@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { STORIES, type Story } from '../data/content'
 import { useProgress, type Progress } from '../lib/store'
+import { preferenceLevel } from '../lib/daily'
 import { Badge } from '../components/ui/badge'
 import { Input } from '../components/ui/input'
 import { Progress as ProgressBar } from '../components/ui/progress'
@@ -37,7 +38,7 @@ function Chips<T extends string>({ value, onChange, options, label }: {
       <span className="text-sm font-medium text-zinc-500">{label}:</span>
       {options.map(o => (
         <button key={o.value} onClick={() => onChange(o.value)} aria-pressed={value === o.value}
-          className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${value === o.value ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 ring-1 ring-inset ring-zinc-300 hover:text-zinc-900'}`}>
+          className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${value === o.value ? 'bg-teal-700 text-white' : 'bg-white text-zinc-600 ring-1 ring-inset ring-zinc-300 hover:text-zinc-900'}`}>
           {o.label}
         </button>
       ))}
@@ -46,10 +47,11 @@ function Chips<T extends string>({ value, onChange, options, label }: {
 }
 
 export default function Stories() {
-  const [level, setLevel] = useState<Level>('all')
+  const { progress } = useProgress()
+  // Onboarding answer steers the starting filter (still freely changeable).
+  const [level, setLevel] = useState<Level>(() => preferenceLevel(progress.preferences?.level) ?? 'all')
   const [kind, setKind] = useState<Kind>('all')
   const [q, setQ] = useState('')
-  const { progress } = useProgress()
 
   const recommended = useMemo(() => {
     const lv = estimatedLevel(progress)

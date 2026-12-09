@@ -3,8 +3,18 @@ import { Link } from 'react-router-dom'
 import { Button } from '../components/ui/button'
 import { Magnetic, Reveal } from '../components/shared'
 import { ParallaxScene, SectionHead } from '../components/editorial'
+import { HeroArt3D, IconBook, IconCards, IconChat, IconMic, IconTarget } from '../components/art'
+import { DailyChallengeCard, WordOfDayCard } from '../components/daily-cards'
 import { STORIES } from '../data/content'
 import { speak } from '../lib/store'
+
+const FEATURES = [
+  { to: '/vocabulary', cat: 'cat-teal', icon: <IconBook />, t: 'كلماتي', d: 'قاموسك الشخصي: 215 كلمة بترجمتها ونطقها وسياقها من القصص، تحفظ منها ما تشاء.' },
+  { to: '/review', cat: 'cat-sky', icon: <IconCards />, t: 'المراجعة الذكية', d: 'تكرار متباعد بجدولة حقيقية يعيد كلماتك إليك في الموعد الذي يسبق نسيانها.' },
+  { to: '/challenge', cat: 'cat-rose', icon: <IconTarget />, t: 'تحدي اليوم', d: 'تمرين قصير جديد كل يوم — ترتيب جملة أو إكمال كلمة أو تمييز سمعي — من محتوى الموقع نفسه.' },
+  { to: '/pronunciation', cat: 'cat-violet', icon: <IconMic />, t: 'ركن النطق', d: 'أزواج صوتية يخلط بينها العرب كثيرًا، مع اختبار سمع من خمس جولات لكل زوج.' },
+  { to: '/stories', cat: 'cat-amber', icon: <IconChat />, t: 'قصص وحوارات', d: '12 قصة وحوارًا من مواقف الحياة اليومية، مدرّجة من A1 إلى B1.' },
+]
 
 const JOURNEY = [
   { en: 'Listen', ar: 'استمع', d: 'تسمع السطر بصوت واضح وبسرعتين، قبل أن تراه مكتوبًا إن أردت.' },
@@ -68,6 +78,7 @@ export default function Landing() {
       <section className="relative overflow-hidden">
         <ParallaxScene />
         <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 sm:px-6 sm:pt-24">
+          <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
           <div className="max-w-3xl">
             <Reveal><p className="eyebrow" dir="ltr">Arabic → English only</p></Reveal>
             <Reveal delay={90}>
@@ -87,6 +98,8 @@ export default function Landing() {
               </div>
               <p className="mt-4 text-sm text-zinc-500">بدون تسجيل للبدء — تقدم الزائر يُحفظ على جهازه</p>
             </Reveal>
+          </div>
+          <Reveal delay={150}><HeroArt3D className="mx-auto w-full max-w-md lg:max-w-lg" /></Reveal>
           </div>
           <Reveal delay={200}><DemoStrip /></Reveal>
         </div>
@@ -110,6 +123,33 @@ export default function Landing() {
             </ol>
           </div>
         </Reveal>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <Reveal><SectionHead eyebrow="All your tools" title="كل أدوات تعلّمك في مكان واحد" lead="منصة واحدة متكاملة: قصص تكتبها، وكلمات تحفظها وتراجعها بذكاء، وتحدٍّ يومي، وركن نطق — وكلها من المحتوى نفسه." /></Reveal>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f, i) => (
+            <Reveal key={f.to} delay={i * 60}>
+              <Link to={f.to} className={`cat-card ${f.cat} group block h-full rounded-2xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-md`}>
+                <span className="cat-text inline-flex h-11 w-11 items-center justify-center rounded-xl bg-white/80">{f.icon}</span>
+                <h3 className="mt-3.5 text-lg font-bold text-zinc-900">{f.t}</h3>
+                <p className="mt-1.5 text-sm leading-7 text-zinc-600">{f.d}</p>
+                <span className="mt-3 inline-block text-sm font-bold text-zinc-800 underline decoration-zinc-300 underline-offset-4 group-hover:decoration-zinc-900">افتح القسم</span>
+              </Link>
+            </Reveal>
+          ))}
+          <Reveal delay={300}>
+            <div className="flex h-full flex-col justify-center rounded-2xl border border-dashed border-zinc-300 p-5">
+              <h3 className="text-lg font-bold text-zinc-900">جديد هنا؟</h3>
+              <p className="mt-1.5 text-sm leading-7 text-zinc-600">خصّص تجربتك بخمسة أسئلة سريعة، أو ابدأ فورًا كزائر — بلا حساب.</p>
+              <Link to="/onboarding" className="mt-3 text-sm font-bold text-teal-800 underline decoration-teal-300 underline-offset-4 hover:decoration-teal-700">ابدأ التخصيص</Link>
+            </div>
+          </Reveal>
+        </div>
+        <div className="mt-6 grid gap-4 lg:grid-cols-2">
+          <Reveal><WordOfDayCard /></Reveal>
+          <Reveal delay={80}><DailyChallengeCard /></Reveal>
+        </div>
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">

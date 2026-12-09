@@ -10,6 +10,20 @@ export interface XpEvent { id: string; amount: number; reason: string; at: numbe
 /** A typing attempt that could not be written to the cloud yet (offline/failure). */
 export interface QueuedAttempt { lineEn: string; correct: number; total: number; errors: number; elapsedMs: number; sessionId: string | null; at: number }
 export interface QuizStat { a: number; c: number }
+/**
+ * Onboarding answers (welcome flow). Stored ONLY inside this local progress
+ * object: the sync engine serializes named fields, so preferences never
+ * leave the device and never disturb the cloud merge. Level and daily-goal
+ * answers are ALSO written through to the existing `level` / `goal` fields,
+ * which do sync through their existing channels.
+ */
+export interface Preferences {
+  level?: string; goal?: string; skills?: string[];
+  minutesPerDay?: number; source?: string;
+  doneAt: number; skipped?: boolean;
+}
+/** localStorage flag: the visitor has seen the welcome screen once. */
+export const WELCOMED_KEY = 'lbl_welcomed_v1'
 export interface DayHistory { day: string; xp: number; /** Exact counted lines that day. Absent on entries recorded before line tracking existed. */ lines?: number }
 export interface Progress {
   xp: number; streak: number; lastDay: string; goal: number; doneToday: number;
@@ -24,7 +38,11 @@ export interface Progress {
   /** Per-question-type quiz accuracy: type -> {a: attempts, c: correct}. */
   quizStats: Record<string, QuizStat>;
   reviewsDone: number; level: string;
-  xpLog: XpEvent[]; pendingAttempts: QueuedAttempt[]
+  xpLog: XpEvent[]; pendingAttempts: QueuedAttempt[];
+  /** Onboarding preferences (local-only, see Preferences). Absent until answered. */
+  preferences?: Preferences;
+  /** Daily-challenge completion by local day (local-only, like preferences). */
+  dailyDone: Record<string, boolean>
 }
 /** Local calendar day (YYYY-MM-DD) — streaks and daily goals follow the learner's own timezone. */
 export function localDay(d: Date = new Date()): string {
@@ -41,7 +59,7 @@ export const defaultProgress = (): Progress => ({
   xp: 0, streak: 0, lastDay: '', goal: 10, doneToday: 0, linesTyped: 0,
   correctChars: 0, totalChars: 0, elapsedMs: 0, completed: {}, resume: {}, completedLines: {},
   saved: {}, history: [], pendingReviews: [], quizAwarded: {}, pronAwarded: {}, quizStats: {},
-  reviewsDone: 0, level: 'A1', xpLog: [], pendingAttempts: [],
+  reviewsDone: 0, level: 'A1', xpLog: [], pendingAttempts: [], dailyDone: {},
 })
 export function newId(): string {
   try { return crypto.randomUUID() } catch { return `id-${Date.now()}-${Math.random().toString(36).slice(2, 10)}` }

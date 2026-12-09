@@ -8,7 +8,8 @@ import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { SectionHead } from '../components/editorial'
 
-type StatusFilter = 'all' | 'due' | 'mastered'
+type StatusFilter = 'all' | 'saved' | 'due' | 'mastered'
+type SortMode = 'curriculum' | 'alpha' | 'dueFirst'
 
 /** First real context for each word, taken from the story lines themselves. */
 const CONTEXT = (() => {
@@ -35,17 +36,28 @@ export default function Vocabulary() {
   const { progress, update } = useProgress()
   const [q, setQ] = useState('')
   const [status, setStatus] = useState<StatusFilter>('all')
+  const [sort, setSort] = useState<SortMode>('curriculum')
   const [open, setOpen] = useState<string | null>(null)
 
   const savedCount = Object.keys(progress.saved).length
   const dueCount = Object.values(progress.saved).filter(isDue).length
 
-  const list = useMemo(() => ALL_WORDS.filter(wd => {
-    const saved = progress.saved[wd.en.toLowerCase()]
-    if (status === 'due' && !(saved && isDue(saved))) return false
-    if (status === 'mastered' && !(saved && isMastered(saved))) return false
-    return wd.en.toLowerCase().includes(q.toLowerCase()) || wd.ar.includes(q)
-  }), [progress.saved, q, status])
+  const list = useMemo(() => {
+    const filtered = ALL_WORDS.filter(wd => {
+      const saved = progress.saved[wd.en.toLowerCase()]
+      if (status === 'saved' && !saved) return false
+      if (status === 'due' && !(saved && isDue(saved))) return false
+      if (status === 'mastered' && !(saved && isMastered(saved))) return false
+      return wd.en.toLowerCase().includes(q.toLowerCase()) || wd.ar.includes(q)
+    })
+    if (sort === 'alpha') return [...filtered].sort((a, b) => a.en.localeCompare(b.en))
+    if (sort === 'dueFirst') return [...filtered].sort((a, b) => {
+      const sa = progress.saved[a.en.toLowerCase()], sb = progress.saved[b.en.toLowerCase()]
+      const rank = (s?: SavedWord) => !s ? 2 : isDue(s) ? 0 : 1
+      return rank(sa) - rank(sb) || (sa?.srs.dueAt ?? 0) - (sb?.srs.dueAt ?? 0)
+    })
+    return filtered
+  }, [progress.saved, q, status, sort])
 
   const removeWord = (key: string) => update(p => { const saved = { ...p.saved }; delete saved[key]; return { ...p, saved } })
 
@@ -56,13 +68,22 @@ export default function Vocabulary() {
       <div className="mt-8 flex flex-wrap items-center gap-3">
         <Input value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث بكلمة إنجليزية أو معنى عربي…" className="max-w-sm" aria-label="بحث في الكلمات" />
         <div className="flex gap-2" role="group" aria-label="تصفية حسب حالة المراجعة">
-          {([['all', 'الكل'], ['due', 'مستحقة اليوم'], ['mastered', 'أتقنتها']] as [StatusFilter, string][]).map(([v, label]) => (
+          {([['all', 'الكل'], ['saved', 'المحفوظة فقط'], ['due', 'مستحقة اليوم'], ['mastered', 'أتقنتها']] as [StatusFilter, string][]).map(([v, label]) => (
             <button key={v} onClick={() => setStatus(v)} aria-pressed={status === v}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${status === v ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 ring-1 ring-inset ring-zinc-300 hover:text-zinc-900'}`}>
+              className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${status === v ? 'bg-teal-700 text-white' : 'bg-white text-zinc-600 ring-1 ring-inset ring-zinc-300 hover:text-zinc-900'}`}>
               {label}
             </button>
           ))}
         </div>
+        <label className="ms-auto flex items-center gap-2 text-sm font-medium text-zinc-500">
+          الترتيب
+          <select value={sort} onChange={e => setSort(e.target.value as SortMode)} aria-label="ترتيب الكلمات"
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700">
+            <option value="curriculum">حسب ترتيب القصص</option>
+            <option value="alpha">أبجدي (A–Z)</option>
+            <option value="dueFirst">المستحقة أولًا</option>
+          </select>
+        </label>
       </div>
 
       <div className="mt-6 border-t border-zinc-200">

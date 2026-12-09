@@ -57,11 +57,12 @@ export default function Pronunciation() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <h1 className="text-3xl font-bold text-zinc-900">النطق والأصوات الصعبة</h1>
+      <p className="text-[.72rem] font-bold uppercase tracking-[.14em]" style={{ color: 'var(--violet)' }} dir="ltr">Pronunciation corner</p>
+      <h1 className="display-ar mt-2 text-3xl sm:text-4xl">ركن النطق والأصوات الصعبة</h1>
       <p className="mt-3 leading-8 text-zinc-500">
         تدريب استماع ونطق باستخدام تشغيل الصوت في متصفحك: استمع للكلمتين، قارن الفرق، ثم ردّد بصوتك وقيّم نفسك بصراحة — واختبر سمعك فعليًا في تمييز الكلمة المنطوقة.
       </p>
-      <div className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm leading-7 text-zinc-600" role="note">
+      <div className="cat-violet cat-card mt-4 rounded-xl p-4 text-sm leading-7 text-zinc-700" role="note">
         تنبيه صادق: هذا <strong>تدريب تشغيل وترديد</strong> وليس تقييم نطق بالذكاء الاصطناعي — لا توجد درجات آلية لنطقك هنا، لأن التقييم الحقيقي للنطق يتطلب خدمة متخصصة مدفوعة، وهذا المشروع مجاني بالكامل. اختبار «اختبر سمعك» يقيس تمييزك السمعي فقط.
       </div>
       <div className="mt-8 grid gap-4 sm:grid-cols-2">

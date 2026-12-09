@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { GOOGLE_ERROR_KEY } from '../lib/google'
 import { Button } from '../components/ui/button'
@@ -27,18 +27,24 @@ function useForm() {
 }
 
 export function Login() {
-  const { signIn, signInGoogle, configured } = useAuth()
-  const f = useForm(); const nav = useNavigate()
+  const { signIn, signInGoogle, configured, user } = useAuth()
+  const f = useForm(); const nav = useNavigate(); const loc = useLocation()
+  // Protected routes send guests here with their intended destination in
+  // router state; honour it instead of always landing on the dashboard.
+  const from = (loc.state as { from?: string } | null)?.from
+  const dest = from && from !== '/login' ? from : '/dashboard'
   useEffect(() => {
     const msg = sessionStorage.getItem(GOOGLE_ERROR_KEY)
     if (msg) { sessionStorage.removeItem(GOOGLE_ERROR_KEY); f.setError(msg) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // A completed Google round-trip lands back on this page already signed in.
+  useEffect(() => { if (user) nav(dest, { replace: true }) }, [user]) // eslint-disable-line
   const submit = async (e: FormEvent) => {
     e.preventDefault(); f.setBusy(true); f.setError('')
     const err = await signIn(f.email, f.password)
     f.setBusy(false)
-    if (err) f.setError(err); else nav('/dashboard')
+    if (err) f.setError(err); else nav(dest)
   }
   return (
     <Shell title="تسجيل الدخول">

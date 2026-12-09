@@ -4,6 +4,7 @@ import { STORIES } from '../data/content'
 import { localDay, useProgress } from '../lib/store'
 import { accuracy, wpm } from '../lib/calc'
 import { Button } from '../components/ui/button'
+import { DailyChallengeCard, RecommendationCard, WordOfDayCard } from '../components/daily-cards'
 import { Reveal } from '../components/shared'
 import { SectionHead } from '../components/editorial'
 import { estimatedLevel } from './Stories'
@@ -94,7 +95,8 @@ export default function Dashboard() {
             <GoalRing done={progress.doneToday} goal={progress.goal} />
             <div>
               <p className="font-semibold text-zinc-900">هدفك اليومي</p>
-              <p className="mt-1 text-sm leading-6 text-zinc-500">عشر دقائق هادئة<br />خير من ساعة متقطعة.</p>
+              <p className="mt-1 text-sm leading-6 text-zinc-500">خطوات صغيرة ثابتة كل يوم<br />خير من ساعة متقطعة مرة في الأسبوع.</p>
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1 text-sm font-bold text-amber-800 ring-1 ring-amber-200">رصيد خبرتك: <span className="en" dir="ltr">{progress.xp} XP</span></p>
               <div className="mt-3 flex gap-2" role="group" aria-label="تغيير الهدف اليومي">
                 {[10, 20, 40].map(g => <Button key={g} variant={progress.goal === g ? 'default' : 'outline'} onClick={() => update(p => ({ ...p, goal: g }))}>{g}</Button>)}
               </div>
@@ -113,6 +115,12 @@ export default function Dashboard() {
           ))}
         </dl>
       </Reveal>
+
+      <div className="mt-10 grid gap-4 lg:grid-cols-2">
+        <Reveal><DailyChallengeCard /></Reveal>
+        <Reveal delay={80}><WordOfDayCard /></Reveal>
+      </div>
+      <Reveal><div className="mt-4"><RecommendationCard /></div></Reveal>
 
       <div className="mt-10 grid gap-12 lg:grid-cols-2">
         <Reveal>

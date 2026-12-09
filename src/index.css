@@ -79,3 +79,38 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ——— Living Letters identity (UI/UX overhaul) ———
+   Category colour system: each learning section owns one accent, expressed
+   through --cat (text/border accent) and --cat-bg (whisper tint surface).
+   The canvas stays permanently white; colour lives in details and tints. */
+:root { --sky: #0284c7; --amber: #d97706; --rose: #e11d48; --violet: #7c3aed; }
+.cat-teal { --cat: #0f766e; --cat-bg: #f0fdfa; --cat-bd: #99f6e4; }
+.cat-sky { --cat: #0284c7; --cat-bg: #f0f9ff; --cat-bd: #bae6fd; }
+.cat-amber { --cat: #d97706; --cat-bg: #fffbeb; --cat-bd: #fde68a; }
+.cat-rose { --cat: #e11d48; --cat-bg: #fff1f2; --cat-bd: #fecdd3; }
+.cat-violet { --cat: #7c3aed; --cat-bg: #f5f3ff; --cat-bd: #ddd6fe; }
+.cat-card { background: var(--cat-bg); border: 1px solid var(--cat-bd); }
+.cat-text { color: var(--cat); }
+.cat-chip { background: var(--cat-bg); color: var(--cat); border: 1px solid var(--cat-bd); }
+
+/* Giant outlined Latin letters — the decorative language of the identity. */
+.decor-letter { font-family: var(--font-en); font-weight: 800; line-height: 1; color: rgba(15,118,110,.06); user-select: none; }
+@supports (-webkit-text-stroke: 1px black) {
+  .decor-letter { color: transparent; -webkit-text-stroke: 1.5px rgba(15,118,110,.13); }
+}
+.decor-letter-sky { color: rgba(2,132,199,.06); }
+@supports (-webkit-text-stroke: 1px black) {
+  .decor-letter-sky { color: transparent; -webkit-text-stroke-color: rgba(2,132,199,.13); }
+}
+
+/* Welcome hero art: gentle float for SVG groups (transform-box makes SVG
+   transforms behave like HTML ones). */
+.svg-float { transform-box: fill-box; transform-origin: center; animation: floaty 8s ease-in-out infinite; }
+.svg-float-d1 { animation-delay: -2.5s; animation-duration: 9.5s; }
+.svg-float-d2 { animation-delay: -5s; animation-duration: 11s; }
+
+/* Onboarding / challenge step entrances and result pops. */
+.step-in { animation: stepIn .38s ease both; }
+@keyframes stepIn { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: translateY(0) } }
+.pop-success { animation: pop .3s ease; }
